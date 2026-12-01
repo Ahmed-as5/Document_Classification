@@ -111,6 +111,7 @@
 
         hideStatus();
         els.result.classList.remove('hidden');
+        els.result.scrollIntoView({ block: 'nearest' });
 
        
         els.confidenceBar.style.width = '0';
@@ -199,7 +200,36 @@
     }
 
 
+    function initMenu() {
+        const toggle = $('menu-toggle');
+        const menu = $('site-menu');
+        if (!toggle || !menu) return;
+
+        const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+        const setMenu = (open) => {
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            menu.classList.toggle('is-open', open);
+            document.body.classList.toggle('menu-open', open);
+        };
+
+        toggle.addEventListener('click', () => setMenu(!isOpen()));
+        menu.addEventListener('click', (event) => {
+            if (event.target.closest('a')) setMenu(false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && isOpen()) {
+                setMenu(false);
+                toggle.focus();
+            }
+        });
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900 && isOpen()) setMenu(false);
+        });
+    }
+
     function init() {
+        initMenu();
         initTheme();
         updateCharCount();
 

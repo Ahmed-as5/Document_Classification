@@ -9,6 +9,11 @@ data/interim/
 data/processed/
 models/*.joblib
 models/*.pkl
+models/*.bin
+models/*.safetensors
+models/checkpoint-*/
+outputs/
+runs/
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -6,25 +6,36 @@ Classifies BBC news articles into Business, Entertainment, Politics, Sport, or T
 
 ```text
 backend/
-  __init__.py
   main.py           FastAPI application
   requirements.txt  Backend dependencies
   .env.example      Example environment configuration
-data/raw/           Local source dataset (not tracked)
-models/             Local trained model artifacts (not tracked)
+data/
+  raw/              Local source dataset (not tracked)
+  processed/        Ignored processed datasets
+  README.md         Dataset location and format
+models/
+  README.md         Model artifact and training information
 frontend/           Browser interface
   css/
   js/
 notebooks/          Data exploration and project notebooks
-reports/            Model and analysis reports
+reports/
+  figures/          Evaluation plots
+  baseline_results.csv
+  eda_report.md
+docs/
+  architecture.md
+  methodology.md
 src/
-  data/              Dataset loading
-  models/            Training and evaluation scripts
-  preprocessing/     Text preprocessing
+  data/             Dataset loading
+  models/           Training and evaluation scripts
+  preprocessing/    Text preprocessing
 tests/              Automated tests
-SECURITY.md         Security policy
-requirements-dev.txt Development and test dependencies
-requirements-training.txt Additional training and notebook dependencies
+requirements-dev.txt
+requirements-training.txt
+pyproject.toml
+SECURITY.md
+TEST_REPORT.md
 ```
 
 ## Setup
@@ -56,8 +67,8 @@ training or serving. Runtime requests do not download NLTK resources. Set
 
 ## Train the model
 
-The dataset and model artifacts are kept local and excluded from Git. If they
-aren't present, place the BBC dataset at `data/raw/bbc_data.csv`, then run:
+The dataset and model artifacts are kept local and excluded from Git. If the
+dataset isn't present, place the BBC CSV at `data/raw/bbc_data.csv`, then run:
 
 ```bash
 pip install -r requirements-training.txt

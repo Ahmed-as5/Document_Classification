@@ -29,8 +29,9 @@ from src.preprocessing.text_preprocessing import preprocess_text
 MODELS_DIR = PROJECT_ROOT / 'models'
 
 REPORTS_DIR = PROJECT_ROOT / 'reports'
+FIGURES_DIR = REPORTS_DIR / 'figures'
 
-REPORTS_DIR.mkdir(exist_ok=True)
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 
 data = load_dataset()
@@ -154,7 +155,7 @@ for name, filename in model_files.items():
     image_name = name.lower().replace(' ', '_')
 
     plt.savefig(
-        REPORTS_DIR / f'{image_name}_confusion_matrix.png',
+        FIGURES_DIR / f'{image_name}_confusion_matrix.png',
         dpi=300
     )
 
