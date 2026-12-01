@@ -2,10 +2,6 @@
 
 Classifies BBC news articles into Business, Entertainment, Politics, Sport, or Tech and recommends a department.
 
-## Demo
-
-[Watch the application demo](./WhatsApp%20Video%202026-11-27%20at%204.20.55%20AM.mp4).
-
 ## Project Structure
 
 ```text
