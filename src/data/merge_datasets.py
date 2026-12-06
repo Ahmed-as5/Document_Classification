@@ -5,7 +5,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-DATASET_PATH = PROJECT_ROOT / 'data' / 'raw' / 'bbc_data.csv'
+DATASET_PATH = PROJECT_ROOT / 'bbc_data.csv'
 
 
 def load_dataset():
