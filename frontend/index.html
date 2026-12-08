@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Paste or upload a document and instantly get its predicted category, confidence score and the suggested department.">
+    <meta name="description" content="Paste or upload a document and instantly get its predicted category, confidence score, suggested department and AI-generated news summary.">
     <meta name="theme-color" content="#eef2ee">
     <title>DocClassifier – Intelligent Document Classification</title>
 
@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
     <a class="skip-link" href="#textInput">Skip to document input</a>
 
@@ -19,112 +20,213 @@
         <div class="hero__bg" id="auroraBg" aria-hidden="true"></div>
 
         <div class="hero__inner">
+
             <header class="nav" role="banner">
+
                 <a class="brand" href="#">
                     <svg class="rise" style="--i:0" viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
                         <path class="logo-line" d="M16 2.5 29.5 16 16 29.5 2.5 16 16 2.5Z" stroke="#141414" stroke-width="1.7" stroke-linejoin="round"/>
                         <path class="logo-fill" d="M16 9.5 22.5 16 16 22.5 9.5 16 16 9.5Z" fill="#141414"/>
                     </svg>
+
                     <span class="rise" style="--i:1">DocClassifier</span>
                 </a>
 
                 <nav class="nav__nav" id="site-menu" aria-label="Main">
+
                     <ul class="nav__links">
                         <li class="rise" style="--i:2"><a href="#">Help</a></li>
                         <li class="rise" style="--i:3"><a href="#">API</a></li>
                         <li class="rise" style="--i:4"><a href="#">Credits</a></li>
                         <li class="rise" style="--i:5"><a href="#">News</a></li>
                     </ul>
+
                     <a class="btn-dark menu__cta" href="#textInput">Start classifying</a>
+
                 </nav>
 
                 <div class="nav__cta rise" style="--i:6">
+
                     <button id="themeToggle" class="icon-btn icon-btn--bare" type="button" aria-label="Switch to dark mode" title="Toggle theme">
+
                         <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-                <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="4"/>
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-                </svg>
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+
+                        <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"/>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+                        </svg>
+
                     </button>
+
                     <a class="btn-dark" href="#textInput">Start classifying</a>
+
                 </div>
 
                 <button class="nav__toggle rise" style="--i:6" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu">
-                    <span class="nav__toggle-box" aria-hidden="true"><span class="bar bar--top"></span><span class="bar bar--bot"></span></span>
+                    <span class="nav__toggle-box" aria-hidden="true">
+                        <span class="bar bar--top"></span>
+                        <span class="bar bar--bot"></span>
+                    </span>
                 </button>
+
             </header>
 
+
             <main class="stage" role="main">
-                <div class="badge rise" style="--i:8"><span class="badge__tag">Now</span><span>AI-powered classification</span></div>
+
+                <div class="badge rise" style="--i:8">
+                    <span class="badge__tag">Now</span>
+                    <span>AI-powered classification</span>
+                </div>
+
                 <h1 class="headline rise" style="--i:10">
+
                     <span class="sr-only">Classify documents in seconds</span>
+
                     <span class="tech-text" id="techText" aria-hidden="true">
                         Classify documents<br class="brk" /> in seconds
                     </span>
+
                 </h1>
-                <p class="sub rise" style="--i:12">Paste your text or upload a file.<br class="brk" />
-                    Get the predicted category, a confidence score and the department that should handle it.</p>
+
+                <p class="sub rise" style="--i:12">
+                    Paste your text or upload a file.<br class="brk" />
+                    Get the predicted category, a confidence score and the department that should handle it.
+                </p>
+
 
                 <section class="prompt input-section rise" style="--i:14" aria-label="Document">
+
                     <label for="textInput" class="sr-only">Document text</label>
-                    <textarea id="textInput" class="prompt__input" rows="3" placeholder="Paste or type the document text here…" spellcheck="false"></textarea>
+
+                    <textarea
+                        id="textInput"
+                        class="prompt__input"
+                        rows="3"
+                        placeholder="Paste or type the document text here…"
+                        spellcheck="false"
+                    ></textarea>
+
                     <input type="file" id="fileInput" accept=".txt,.json,.md,.csv" hidden>
 
                     <div class="prompt__bar">
+
                         <button id="fileBtn" class="icon-btn rise" style="--i:16" type="button" aria-label="Upload file" title="Upload file">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 5v14M5 12h14"/>
+                            </svg>
+
                         </button>
-                        <span class="hint">.txt, .json, .md, .csv · <span id="charCount">0</span> characters</span>
+
+                        <span class="hint">
+                            .txt, .json, .md, .csv ·
+                            <span id="charCount">0</span> characters
+                        </span>
+
                         <div class="prompt__right">
+
                             <button id="clearBtn" class="icon-btn icon-btn--bare rise" style="--i:17" type="button" aria-label="Clear" title="Clear">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V3h6v3"/></svg>
+
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V3h6v3"/>
+                                </svg>
+
                             </button>
+
                             <button id="classifyBtn" class="icon-btn icon-btn--send rise" style="--i:18" type="button" aria-label="Classify document" title="Classify document (Ctrl + Enter)">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M4 12h15M13 6l6 6-6 6"/>
+                                </svg>
+
                             </button>
+
                         </div>
+
                     </div>
+
                 </section>
 
-        <section id="status" class="status hidden" role="status" aria-live="polite"></section>
+
+                <section id="status" class="status hidden" role="status" aria-live="polite"></section>
+
 
                 <section id="result" class="card result hidden" aria-live="polite" aria-labelledby="resultTitle">
+
                     <h2 id="resultTitle">Result</h2>
 
                     <div class="result-grid">
+
                         <div class="result-item">
+
                             <span class="result-key">Predicted Category</span>
+
                             <span id="label" class="result-badge">—</span>
+
                         </div>
 
+
                         <div class="result-item">
+
                             <span class="result-key">Confidence</span>
+
                             <span id="confidence" class="result-value">—</span>
+
                             <div class="meter" role="progressbar" aria-label="Confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+
                                 <div id="confidenceBar" class="meter-fill"></div>
+
                             </div>
+
                         </div>
 
+
                         <div class="result-item">
+
                             <span class="result-key">Suggested Department</span>
+
                             <span id="suggestion" class="result-value">—</span>
+
                         </div>
+
                     </div>
+
+
+                    <div class="result-summary">
+
+                        <div class="result-item">
+
+                            <span class="result-key">News Summary</span>
+
+                            <p id="summary" class="summary-text">—</p>
+
+                        </div>
+
+                    </div>
+
                 </section>
+
             </main>
 
+
             <footer class="site-footer" role="contentinfo">
+
                 <small>© 2026 Graduation Project · Document Classification System</small>
+
             </footer>
+
         </div>
     </div>
+
 
     <script src="js/aurora.js"></script>
     <script src="js/config.js"></script>
     <script src="js/api.js"></script>
     <script src="js/tech-text.js"></script>
     <script src="js/app.js"></script>
+
 </body>
 </html>

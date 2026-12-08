@@ -533,3 +533,42 @@ h1, h2, p { margin: 0; }
         backdrop-filter: none;
     }
 }
+
+/* News Summary */
+.result-summary {
+    width: 100%;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+.result-summary .result-item {
+    width: 100%;
+    min-height: 100px;
+}
+
+.summary-text {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 4px 0 0;
+}
+
+[data-theme="dark"] .summary-text {
+    color: var(--ink);
+}
+
+@media (max-width: 640px) {
+    .result-summary {
+        margin-top: 14px;
+        padding-top: 14px;
+    }
+
+    .summary-text {
+        font-size: 13px;
+        line-height: 1.8;
+    }
+}
