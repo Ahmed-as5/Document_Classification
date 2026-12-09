@@ -572,3 +572,34 @@ h1, h2, p { margin: 0; }
         line-height: 1.8;
     }
 }
+
+.categories {
+    margin: 25px auto 30px;
+    text-align: center;
+    width: 100%;
+}
+
+.categories__title {
+    display: block;
+    margin-bottom: 18px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.7;
+}
+
+.categories__list {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.categories__list span {
+    padding: 9px 18px;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
