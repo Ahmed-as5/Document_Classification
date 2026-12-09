@@ -1,42 +1,35 @@
 from contextlib import asynccontextmanager
 import logging
-import os
-from pathlib import Path
-from typing import Any
+import re
+
+import torch
+
+from transformers import (
+    AutoTokenizer,
+    AutoModelForSequenceClassification,
+    AutoModelForSeq2SeqLM,
+)
+
+from langdetect import detect, LangDetectException, DetectorFactory
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-import joblib
-import numpy as np
 from pydantic import BaseModel, Field
-from dotenv import load_dotenv
 
-from src.preprocessing.text_preprocessing import preprocess_text
 from src.summarization.summarizer import summarize_text
+
 
 
 logger = logging.getLogger(__name__)
 
-BACKEND_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = BACKEND_DIR.parent
+DetectorFactory.seed = 0
 
-load_dotenv(BACKEND_DIR / ".env")
+HF_REPO = "ahmedsh-12/document-classifier-model"
 
-model_path = Path(
-    os.getenv(
-        "MODEL_PATH",
-        "models/baseline_model.joblib"
-    )
-)
-
-MODEL_PATH = (
-    model_path
-    if model_path.is_absolute()
-    else PROJECT_ROOT / model_path
-).resolve()
+MODEL_REVISION = "7fd2c534b9c5f9df70930a523ff16877a1906f26"
 
 
-DEPARTMENT_MAP: dict[str, str] = {
+DEPARTMENT_MAP = {
     "business": "Finance & Corporate Strategy",
     "entertainment": "Brand, Media & Communications",
     "politics": "Public Policy & Legal Affairs",
@@ -47,14 +40,9 @@ DEPARTMENT_MAP: dict[str, str] = {
 DEFAULT_DEPARTMENT = "General Operations & Triage"
 
 
-def get_routing_department(label: str) -> str:
-    return DEPARTMENT_MAP.get(
-        label.strip().lower(),
-        DEFAULT_DEPARTMENT
-    )
-
 
 class ClassifyRequest(BaseModel):
+
     text: str = Field(
         ...,
         min_length=1,
@@ -64,65 +52,272 @@ class ClassifyRequest(BaseModel):
 
 
 class ClassifyResponse(BaseModel):
+
     label: str
+
     confidence: float = Field(
         ...,
         ge=0.0,
         le=1.0
     )
+
     suggestion: str
+
     summary: str
 
 
-def compute_confidence(model: Any, text: str) -> float:
 
-    if hasattr(model, "predict_proba"):
-        probs = model.predict_proba([text])[0]
-        return float(np.max(probs))
+def detect_text_language(text: str) -> str:
 
-    if hasattr(model, "decision_function"):
-        scores = np.asarray(
-            model.decision_function([text])[0],
-            dtype=float
+    arabic_chars = re.findall(r"[\u0600-\u06FF]", text)
+
+    english_chars = re.findall(r"[a-zA-Z]", text)
+
+    if arabic_chars and english_chars:
+
+        if len(arabic_chars) > len(english_chars) * 0.2:
+
+            if len(english_chars) > len(arabic_chars) * 0.2:
+
+                raise ValueError(
+                    "Mixed Arabic and English text is not supported."
+                )
+
+    if arabic_chars:
+        return "ar"
+
+    try:
+
+        language = detect(text)
+
+        if language == "en":
+            return "en"
+
+        raise ValueError(
+            "Only Arabic and English are supported."
         )
 
-        if scores.ndim == 0:
-            return float(1.0 / (1.0 + np.exp(-scores)))
+    except LangDetectException:
 
-        shifted = scores - np.max(scores)
-        exp_scores = np.exp(shifted)
-        probs = exp_scores / np.sum(exp_scores)
+        raise ValueError(
+            "Unable to detect the text language."
+        )
 
-        return float(np.max(probs))
 
-    return 1.0
+def validate_text(text: str, language: str):
+
+    text = text.strip()
+
+    if len(text) < 50:
+
+        raise ValueError(
+            "Text is too short. Please enter a complete news article."
+        )
+
+    words = text.split()
+
+    if len(words) < 8:
+
+        raise ValueError(
+            "Please enter a meaningful news article."
+        )
+
+    alphabetic_chars = re.findall(
+        r"[a-zA-Z\u0600-\u06FF]",
+        text
+    )
+
+    if len(alphabetic_chars) / max(len(text), 1) < 0.60:
+
+        raise ValueError(
+            "Invalid text. Please enter a meaningful article."
+        )
+
+    if language == "en":
+
+        english_words = re.findall(
+            r"[a-zA-Z]+",
+            text.lower()
+        )
+
+        if len(english_words) < 8:
+
+            raise ValueError(
+                "Please enter a valid English article."
+            )
+
+        vowels = sum(
+            1 for char in text.lower()
+            if char in "aeiou"
+        )
+
+        letters = sum(
+            1 for char in text.lower()
+            if char.isalpha()
+        )
+
+        if letters > 0 and vowels / letters < 0.12:
+
+            raise ValueError(
+                "Invalid English text. Please enter a meaningful article."
+            )
+
+
+def translate_text(text, tokenizer, model, device):
+
+    inputs = tokenizer(
+        text,
+        return_tensors="pt",
+        truncation=True,
+        max_length=512
+    )
+
+    inputs = {
+        key: value.to(device)
+        for key, value in inputs.items()
+    }
+
+    with torch.no_grad():
+
+        translated_ids = model.generate(
+            **inputs,
+            max_length=512,
+            num_beams=4
+        )
+
+    translated_text = tokenizer.decode(
+        translated_ids[0],
+        skip_special_tokens=True
+    )
+
+    return translated_text
+
+
+def get_routing_department(label: str) -> str:
+
+    return DEPARTMENT_MAP.get(
+        label.strip().lower(),
+        DEFAULT_DEPARTMENT
+    )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     try:
-        app.state.pipeline = joblib.load(MODEL_PATH)
 
-        logger.info(
-            "Classification model loaded successfully from: %s",
-            MODEL_PATH
+        device = torch.device(
+            "cuda" if torch.cuda.is_available() else "cpu"
         )
 
+        logger.info("Loading models from Hugging Face...")
+        logger.info("Repository: %s", HF_REPO)
+        logger.info("Revision: %s", MODEL_REVISION)
+
+
+        logger.info("Loading classification model...")
+
+        app.state.classifier_tokenizer = (
+            AutoTokenizer.from_pretrained(
+                HF_REPO,
+                revision=MODEL_REVISION
+            )
+        )
+
+        app.state.classifier_model = (
+            AutoModelForSequenceClassification.from_pretrained(
+                HF_REPO,
+                revision=MODEL_REVISION
+            )
+        )
+
+        app.state.classifier_model.to(device)
+
+        app.state.classifier_model.eval()
+
+        logger.info("Classification model loaded successfully.")
+
+
+        logger.info("Loading Arabic to English model...")
+
+        app.state.ar_en_tokenizer = (
+            AutoTokenizer.from_pretrained(
+                HF_REPO,
+                subfolder="translator_ar_en",
+                revision=MODEL_REVISION
+            )
+        )
+
+        app.state.ar_en_model = (
+            AutoModelForSeq2SeqLM.from_pretrained(
+                HF_REPO,
+                subfolder="translator_ar_en",
+                revision=MODEL_REVISION
+            )
+        )
+
+        app.state.ar_en_model.to(device)
+
+        app.state.ar_en_model.eval()
+
+        logger.info("Arabic to English model loaded successfully.")
+
+        logger.info("Loading English to Arabic model...")
+
+        app.state.en_ar_tokenizer = (
+            AutoTokenizer.from_pretrained(
+                HF_REPO,
+                subfolder="translator_en_ar",
+                revision=MODEL_REVISION
+            )
+        )
+
+        app.state.en_ar_model = (
+            AutoModelForSeq2SeqLM.from_pretrained(
+                HF_REPO,
+                subfolder="translator_en_ar",
+                revision=MODEL_REVISION
+            )
+        )
+
+        app.state.en_ar_model.to(device)
+
+        app.state.en_ar_model.eval()
+
+        logger.info("English to Arabic model loaded successfully.")
+
+
+        app.state.device = device
+
+        logger.info("All models loaded successfully.")
+        logger.info("Classification device: %s", device)
+
     except Exception as exc:
+
+        logger.exception("Failed to load models.")
+
         raise RuntimeError(
-            f"Failed to load model from '{MODEL_PATH}': {exc}"
+            f"Model loading failed: {exc}"
         ) from exc
 
     yield
 
-    app.state.pipeline = None
+    # Cleanup
+    app.state.classifier_model = None
+    app.state.classifier_tokenizer = None
+
+    app.state.ar_en_model = None
+    app.state.ar_en_tokenizer = None
+
+    app.state.en_ar_model = None
+    app.state.en_ar_tokenizer = None
+
 
 
 app = FastAPI(
     title="DocClassifier API",
-    version="2.0.0",
-    lifespan=lifespan,
+    version="5.0.0",
+    lifespan=lifespan
 )
 
 
@@ -135,62 +330,118 @@ app.add_middleware(
 )
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
 
-    loaded = getattr(app.state, "pipeline", None) is not None
+@app.get("/health")
+def health():
+
+    loaded = (
+        getattr(app.state, "classifier_model", None) is not None
+        and getattr(app.state, "ar_en_model", None) is not None
+        and getattr(app.state, "en_ar_model", None) is not None
+    )
 
     return {
         "status": "ok" if loaded else "degraded"
     }
 
 
-@app.post("/classify", response_model=ClassifyResponse)
-def classify_document(
-    payload: ClassifyRequest
-) -> ClassifyResponse:
 
-    cleaned_text = payload.text.strip()
+@app.post(
+    "/classify",
+    response_model=ClassifyResponse
+)
+def classify_document(payload: ClassifyRequest):
 
-    if not cleaned_text:
+    original_text = payload.text.strip()
+
+    if not original_text:
+
         raise HTTPException(
             status_code=422,
-            detail="Document text cannot be empty or whitespace only."
-        )
-
-    pipeline = getattr(app.state, "pipeline", None)
-
-    if pipeline is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Classification model is not loaded."
+            detail="Document text cannot be empty."
         )
 
     try:
 
-        processed_text = preprocess_text(cleaned_text)
+        language = detect_text_language(original_text)
 
-        predicted_label = str(
-            pipeline.predict([processed_text])[0]
+
+        validate_text(original_text, language)
+
+        if language == "ar":
+
+            english_text = translate_text(
+                original_text,
+                app.state.ar_en_tokenizer,
+                app.state.ar_en_model,
+                app.state.device
+            )
+
+        else:
+
+            english_text = original_text
+
+        tokenizer = app.state.classifier_tokenizer
+
+        model = app.state.classifier_model
+
+        inputs = tokenizer(
+            english_text,
+            return_tensors="pt",
+            truncation=True,
+            max_length=512,
+            padding=True
         )
 
-        confidence = compute_confidence(
-            pipeline,
-            processed_text
-        )
+        inputs = {
+            key: value.to(app.state.device)
+            for key, value in inputs.items()
+        }
 
-        summary = summarize_text(cleaned_text)
+        with torch.no_grad():
+
+            outputs = model(**inputs)
+
+            probabilities = torch.softmax(
+                outputs.logits,
+                dim=1
+            )
+
+            predicted_id = torch.argmax(
+                probabilities,
+                dim=1
+            ).item()
+
+            confidence = probabilities[0][predicted_id].item()
+
+        predicted_label = model.config.id2label[predicted_id]
+
+        summary = summarize_text(english_text)
+
+        if language == "ar":
+
+            summary = translate_text(
+                summary,
+                app.state.en_ar_tokenizer,
+                app.state.en_ar_model,
+                app.state.device
+            )
+
+    except ValueError as exc:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
 
     except Exception:
 
-        logger.exception(
-            "Document classification or summarization failed"
-        )
+        logger.exception("Document processing failed.")
 
         raise HTTPException(
             status_code=500,
             detail="Document processing failed."
-        ) from None
+        )
 
     return ClassifyResponse(
         label=predicted_label,
